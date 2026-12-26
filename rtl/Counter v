@@ -1,0 +1,22 @@
+// counter: W-bit up/down counter with load, enable and a wrap flag.
+// Priority: async reset > load > enable. Holds when en = 0.
+// wrap = 1 means the next rising edge will wrap (15 -> 0 up, 0 -> 15 down).
+module counter #(parameter W = 4) (
+  input              clk,
+  input              rst_n,    // async reset, active low
+  input              load,
+  input              en,
+  input              up,
+  input      [W-1:0] d,
+  output reg [W-1:0] q,
+  output             wrap      // plain logic, not a flop
+);
+  always @(posedge clk or negedge rst_n) begin
+    if (!rst_n)    q <= {W{1'b0}};             // 1. reset wins
+    else if (load) q <= d;                     // 2. then load
+    else if (en)   q <= up ? q + 1'b1          // 3. then count
+                           : q - 1'b1;
+  end                                          // 4. no line runs: hold
+
+  assign wrap = en & ~load & (up ? &q : ~|q);
+endmodule
